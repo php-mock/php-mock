@@ -209,6 +209,12 @@ the created mock. You could do this for all mocks by calling the
 static method
 [`Mock::disableAll()`](http://php-mock.github.io/php-mock/api/class-phpmock.Mock.html#_disableAll).
 
+Disabling a mock does not remove the namespaced function. While no mock is
+enabled for it, that function calls the global function. To change the
+implementation, disable the mock and enable a new `Mock` for the same
+namespace and function name. Enabling it while the first mock is still enabled
+throws a [`MockEnabledException`](http://php-mock.github.io/php-mock/api/class-phpmock.MockEnabledException.html).
+
 ### Mock environments
 
 Complex mock environments of several mocked functions can be grouped in a [`MockEnvironment`](http://php-mock.github.io/php-mock/api/class-phpmock.environment.MockEnvironment.html):
