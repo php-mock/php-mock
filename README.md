@@ -150,6 +150,12 @@ $mock->disable();
 assert (time() != 1417011228);
 ```
 
+Calling `disable()` leaves the namespaced wrapper defined. When no mock for
+that function is enabled, the wrapper calls the original function. To use
+a different implementation in another test, disable the first mock before
+enabling a second `Mock` instance for the same namespace and function name.
+The second mock reuses the wrapper.
+
 Instead of setting the mock function with `MockBuilder::setFunction()` you could also
 use the existing [`FixedValueFunction`](http://php-mock.github.io/php-mock/api/class-phpmock.functions.FixedValueFunction.html):
 
