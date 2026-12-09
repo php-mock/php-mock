@@ -150,12 +150,6 @@ $mock->disable();
 assert (time() != 1417011228);
 ```
 
-Calling `disable()` leaves the namespaced wrapper defined. When no mock for
-that function is enabled, the wrapper calls the original function. To use
-a different implementation in another test, disable the first mock before
-enabling a second `Mock` instance for the same namespace and function name.
-The second mock reuses the wrapper.
-
 Instead of setting the mock function with `MockBuilder::setFunction()` you could also
 use the existing [`FixedValueFunction`](http://php-mock.github.io/php-mock/api/class-phpmock.functions.FixedValueFunction.html):
 
@@ -214,6 +208,12 @@ you should always disable a mock after the test case. You will have to disable
 the created mock. You could do this for all mocks by calling the
 static method
 [`Mock::disableAll()`](http://php-mock.github.io/php-mock/api/class-phpmock.Mock.html#_disableAll).
+
+Disabling a mock does not remove the namespaced function. While no mock is
+enabled for it, that function calls the global function. To change the
+implementation, disable the mock and enable a new `Mock` for the same
+namespace and function name. Enabling it while the first mock is still enabled
+throws a [`MockEnabledException`](http://php-mock.github.io/php-mock/api/class-phpmock.MockEnabledException.html).
 
 ### Mock environments
 
