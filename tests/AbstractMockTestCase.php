@@ -207,6 +207,93 @@ abstract class AbstractMockTestCase extends TestCase
     }
 
     /**
+     * Tests a named argument which skips optional parameters.
+     */
+    public function testNamedArgumentAfterSkippedParameters()
+    {
+        $this->skipWithoutNamedArguments();
+
+        $this->mockFunction(__NAMESPACE__, "number_format", function () {
+            return func_get_args();
+        });
+
+        $result = call_user_func_array(
+            __NAMESPACE__ . '\number_format',
+            [1234.5, "thousands_separator" => " "]
+        );
+        $this->assertSame([1234.5, 0, ".", " "], $result);
+    }
+
+    /**
+     * Tests a named argument which skips an optional parameter, when no mock is enabled.
+     */
+    public function testNamedArgumentAfterSkippedParameterWithoutMock()
+    {
+        $this->skipWithoutNamedArguments();
+
+        $this->defineFunction(__NAMESPACE__, "str_pad");
+
+        $result = call_user_func_array(
+            __NAMESPACE__ . '\str_pad',
+            ["a", 3, "pad_type" => STR_PAD_LEFT]
+        );
+        $this->assertSame("  a", $result);
+    }
+
+    /**
+     * Tests a named argument which skips a parameter passed by reference.
+     *
+     * An integration which can't pass by reference skips testPassingByReference(),
+     * and this test with it.
+     *
+     * @depends testPassingByReference
+     */
+    #[\PHPUnit\Framework\Attributes\Depends('testPassingByReference')]
+    public function testNamedArgumentByReferenceAfterSkippedParameter()
+    {
+        $this->skipWithoutNamedArguments();
+
+        $this->mockFunction(__NAMESPACE__, "exec", function ($command, &$output = null, &$resultCode = null) {
+            $output     = ["notExpected"];
+            $resultCode = 123;
+        });
+
+        $resultCode = 0;
+        call_user_func_array(
+            __NAMESPACE__ . '\exec',
+            ["foo", "result_code" => &$resultCode]
+        );
+        $this->assertSame(123, $resultCode);
+    }
+
+    /**
+     * Tests a named argument which skips a parameter without a known default value.
+     */
+    public function testNamedArgumentAfterSkippedParameterWithUnknownDefault()
+    {
+        $this->skipWithoutNamedArguments();
+
+        $this->defineFunction(__NAMESPACE__, "mt_rand");
+
+        $this->expectException(\ArgumentCountError::class);
+        $this->expectExceptionMessage('Argument #1 ($min) must be passed explicitly');
+        call_user_func_array(__NAMESPACE__ . '\mt_rand', ["max" => 1]);
+    }
+
+    /**
+     * Skips the test if PHP has no named arguments.
+     *
+     * The tests pass named arguments as string keys to call_user_func_array(),
+     * as the syntax of a named argument is a parse error before PHP 8.
+     */
+    private function skipWithoutNamedArguments()
+    {
+        if (PHP_VERSION_ID < 80000) {
+            $this->markTestSkipped("Named arguments need PHP 8.");
+        }
+    }
+
+    /**
      * Setup a mock for testDisable().
      */
     public function testDisableSetup()

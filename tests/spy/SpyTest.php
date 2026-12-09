@@ -133,6 +133,28 @@ class SpyTest extends AbstractMockTestCase
     }
 
     /**
+     * Tests the default function with a named argument which skips an optional parameter.
+     */
+    public function testDefaultFunctionWithNamedArgument()
+    {
+        if (PHP_VERSION_ID < 80000) {
+            $this->markTestSkipped("Named arguments need PHP 8.");
+        }
+
+        $spy = new Spy(__NAMESPACE__, "str_pad");
+        $spy->enable();
+
+        // String keys are named arguments. Their syntax is a parse error before PHP 8.
+        $result = call_user_func_array(
+            __NAMESPACE__ . '\str_pad',
+            ["a", 3, "pad_type" => STR_PAD_LEFT]
+        );
+
+        $this->assertSame("  a", $result);
+        $this->assertSame(["a", 3, " ", STR_PAD_LEFT], $spy->getInvocations()[0]->getArguments());
+    }
+
+    /**
      * An exception should still be recorded.
      */
     public function testException()
