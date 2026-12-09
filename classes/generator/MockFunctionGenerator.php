@@ -85,29 +85,60 @@ class MockFunctionGenerator
     }
 
     /**
-     * Replaces skipped optional arguments with their default values.
+     * Removes the default arguments which a partial application passed.
      *
-     * A call with named arguments can skip an optional parameter and still
-     * pass a later one. Removing the skipped argument would move the later
-     * ones to a wrong position.
+     * The closure of a partial application with a variadic placeholder, like
+     * rtrim("foo", ...), passes the default value of every optional parameter
+     * its caller omitted. So the last arguments hold DEFAULT_ARGUMENT, and
+     * the count of the passed arguments doesn't tell that they were omitted.
      *
      * @param string $functionName The function name.
      * @param array  $arguments    The arguments.
+     */
+    private static function removeForwardedDefaultArguments($functionName, &$arguments)
+    {
+        if (PHP_VERSION_ID < 80600) {
+            // Without partial application the caller passed the last argument.
+            return;
+        }
+
+        $parameters = null;
+        for ($position = count($arguments) - 1; $position >= 0; $position--) {
+            if ($arguments[$position] !== self::DEFAULT_ARGUMENT) {
+                return;
+            }
+            if ($parameters === null) {
+                // Reflection is slow, and most calls don't end with DEFAULT_ARGUMENT.
+                $parameters = self::getOptionalParameters($functionName);
+            }
+            if (!isset($parameters[$position])) {
+                // A required or a variadic parameter has no default value.
+                return;
+            }
+            unset($arguments[$position]);
+        }
+    }
+
+    /**
+     * Replaces skipped optional arguments with their default values.
+     *
+     * A call with named arguments can skip an optional parameter and still
+     * pass a later one. Such a parameter holds DEFAULT_ARGUMENT.
+     *
+     * @param string $functionName The function name.
+     * @param array  $arguments    The arguments up to the last passed one.
      *
      * @throws ArgumentCountError If the default value of a skipped parameter is not known.
      */
     private static function replaceSkippedArguments($functionName, &$arguments)
     {
         if (PHP_VERSION_ID < 80000) {
-            // Without named arguments only the last arguments can be omitted.
+            // Without named arguments no argument can be skipped.
             return;
         }
 
-        // Arguments after the last passed one were omitted, not skipped.
+        // The last argument was passed, so it can't be a skipped one.
         $lastPassed = count($arguments) - 1;
-        while ($lastPassed >= 0 && $arguments[$lastPassed] === self::DEFAULT_ARGUMENT) {
-            $lastPassed--;
-        }
 
         $parameters = null;
         for ($position = 0; $position < $lastPassed; $position++) {
@@ -172,7 +203,7 @@ class MockFunctionGenerator
      *
      * @param string $functionName The function name.
      * @param string $fqfn         The fully qualified function name.
-     * @param array  $arguments    The arguments.
+     * @param array  $arguments    The arguments up to the last passed one.
      *
      * @return mixed The result of the called function.
      * @see Mock::define()
@@ -183,8 +214,8 @@ class MockFunctionGenerator
         $registry = MockRegistry::getInstance();
         $mock     = $registry->getMock($fqfn);
 
+        self::removeForwardedDefaultArguments($functionName, $arguments);
         self::replaceSkippedArguments($functionName, $arguments);
-        self::removeDefaultArguments($arguments);
 
         if (empty($mock)) {
             // call the built-in function if the mock was not enabled.
