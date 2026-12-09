@@ -50,6 +50,9 @@ class IncrementableTest extends TestCase
         $getDate = function (FixedDateFunction $function) {
             return call_user_func($function->getCallable(), "U");
         };
+        $getHrtime = function (FixedHrtimeFunction $function) {
+            return $function->getHrtime();
+        };
         return [
             [1, 1, new FixedValueFunction(0), $getFixedValue],
             [2, 1, new FixedValueFunction(1), $getFixedValue],
@@ -62,6 +65,10 @@ class IncrementableTest extends TestCase
             [1, 1, new FixedDateFunction(0), $getDate],
             [-1, -1, new FixedDateFunction(0), $getDate],
             [2, 1, new FixedDateFunction(1), $getDate],
+
+            [[1, 0], 1, new FixedHrtimeFunction(), $getHrtime],
+            [[-1, 0], -1, new FixedHrtimeFunction(), $getHrtime],
+            [[0, 10], 0.00000001, new FixedHrtimeFunction(), $getHrtime],
 
             [
                 1.00000001,
