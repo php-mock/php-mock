@@ -4,16 +4,21 @@ namespace phpmock\environment;
 
 use phpmock\MockBuilder;
 use phpmock\functions\FixedDateFunction;
+use phpmock\functions\FixedHrtimeFunction;
 use phpmock\functions\FixedMicrotimeFunction;
 use phpmock\functions\SleepFunction;
 use phpmock\functions\UsleepFunction;
 
 /**
- * Builds a sleep(), usleep(), date(), time() and microtime() mock environment.
+ * Builds a sleep(), usleep(), date(), time(), microtime() and hrtime() mock
+ * environment.
  *
  * In this environment sleep() and usleep() don't sleep for real. Instead
  * they return immediatly and increase the amount of time in the mocks for
- * date(), time() and microtime().
+ * date(), time(), microtime() and hrtime().
+ *
+ * The environment mocks hrtime() on PHP 8.0 and newer only. The mocked
+ * hrtime() starts at zero, it doesn't depend on the mocked timestamp.
  *
  * Example:
  * <code>
@@ -81,7 +86,8 @@ class SleepEnvironmentBuilder
     }
 
     /**
-     * Builds a sleep(), usleep(), date(), time() and microtime() mock environment.
+     * Builds a sleep(), usleep(), date(), time(), microtime() and hrtime() mock
+     * environment.
      *
      * @return MockEnvironment
      */
@@ -113,6 +119,17 @@ class SleepEnvironmentBuilder
 
             $incrementables[] = $microtime;
             $incrementables[] = $date;
+
+            // hrtime() mock. PHP 7.3 and 7.4 report the optional parameter of
+            // hrtime() as required, so a mocked hrtime() would need an argument.
+            if (PHP_VERSION_ID >= 80000) {
+                $hrtime = new FixedHrtimeFunction();
+                $builder->setName("hrtime")
+                        ->setFunctionProvider($hrtime);
+                $environment->addMock($builder->build());
+
+                $incrementables[] = $hrtime;
+            }
         }
 
         // Need a complete list of $incrementables.

@@ -103,6 +103,9 @@ object. You can do this with the fluent API of [`MockBuilder`](http://php-mock.g
    * [`FixedDateFunction`](http://php-mock.github.io/php-mock/api/class-phpmock.functions.FixedDateFunction.html)
      is a simple implementation which returns always a formated date for the fixed timestamp.
 
+   * `FixedHrtimeFunction` is a simple implementation which returns always
+     the same time for `hrtime()`. It starts at zero.
+
    * [`SleepFunction`](http://php-mock.github.io/php-mock/api/class-phpmock.functions.SleepFunction.html)
      is a `sleep()` implementation, which doesn't halt but increases an
      [`Incrementable`](http://php-mock.github.io/php-mock/api/class-phpmock.functions.Incrementable.html)
@@ -239,7 +242,8 @@ Complex mock environments of several mocked functions can be grouped in a [`Mock
 The [`SleepEnvironmentBuilder`](http://php-mock.github.io/php-mock/api/class-phpmock.environment.SleepEnvironmentBuilder.html)
 builds a mock environment where `sleep()` and `usleep()` return immediatly.
 Furthermore they increase the amount of time in the mocked `date()`, `time()` and
-`microtime()`:
+`microtime()`. On PHP 8.0 and newer they increase the mocked `hrtime()` as well,
+which starts at zero and doesn't depend on the timestamp of the builder:
 
 ```php
 namespace foo;
