@@ -153,7 +153,8 @@ assert (time() != 1417011228);
 The mock function is called with the arguments of the mocked call. E.g. a mock
 for `date()` could be `function ($format, $timestamp = null) { return $format; }`.
 Arguments which the caller omits are not passed, so give optional parameters a
-default value.
+default value. An optional argument which is skipped by a later named argument
+is passed with the default value of the mocked function.
 
 Instead of setting the mock function with `MockBuilder::setFunction()` you could also
 use the existing [`FixedValueFunction`](http://php-mock.github.io/php-mock/api/class-phpmock.functions.FixedValueFunction.html):

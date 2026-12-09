@@ -2,8 +2,11 @@
 
 namespace phpmock\generator;
 
+use ArgumentCountError;
 use phpmock\Mock;
 use phpmock\MockRegistry;
+use ReflectionFunction;
+use ReflectionParameter;
 use SebastianBergmann\Template\Template;
 
 /**
@@ -82,6 +85,89 @@ class MockFunctionGenerator
     }
 
     /**
+     * Replaces skipped optional arguments with their default values.
+     *
+     * A call with named arguments can skip an optional parameter and still
+     * pass a later one. Removing the skipped argument would move the later
+     * ones to a wrong position.
+     *
+     * @param string $functionName The function name.
+     * @param array  $arguments    The arguments.
+     *
+     * @throws ArgumentCountError If the default value of a skipped parameter is not known.
+     */
+    private static function replaceSkippedArguments($functionName, &$arguments)
+    {
+        if (PHP_VERSION_ID < 80000) {
+            // Without named arguments only the last arguments can be omitted.
+            return;
+        }
+
+        // Arguments after the last passed one were omitted, not skipped.
+        $lastPassed = count($arguments) - 1;
+        while ($lastPassed >= 0 && $arguments[$lastPassed] === self::DEFAULT_ARGUMENT) {
+            $lastPassed--;
+        }
+
+        $parameters = null;
+        for ($position = 0; $position < $lastPassed; $position++) {
+            if ($arguments[$position] !== self::DEFAULT_ARGUMENT) {
+                continue;
+            }
+            if ($parameters === null) {
+                // Reflection is slow, and most calls don't skip an argument.
+                $parameters = self::getOptionalParameters($functionName);
+            }
+            if (isset($parameters[$position])) {
+                $arguments[$position] = self::getDefaultValue($parameters[$position]);
+            }
+        }
+    }
+
+    /**
+     * Returns the optional parameters of a function.
+     *
+     * @param string $functionName The function name.
+     *
+     * @return ReflectionParameter[] The optional parameters, indexed by their position.
+     */
+    private static function getOptionalParameters($functionName)
+    {
+        if (!function_exists($functionName)) {
+            // The mock function has no parameters which could be skipped.
+            return [];
+        }
+
+        $function = new ReflectionFunction($functionName);
+
+        return array_filter($function->getParameters(), function (ReflectionParameter $parameter) {
+            return $parameter->isOptional() && !$parameter->isVariadic();
+        });
+    }
+
+    /**
+     * Returns the default value of a skipped parameter.
+     *
+     * @param ReflectionParameter $parameter The skipped parameter.
+     *
+     * @return mixed The default value.
+     * @throws ArgumentCountError If the default value is not known.
+     */
+    private static function getDefaultValue(ReflectionParameter $parameter)
+    {
+        if (!$parameter->isDefaultValueAvailable()) {
+            throw new ArgumentCountError(sprintf(
+                '%s(): Argument #%d ($%s) must be passed explicitly, because the default value is not known',
+                $parameter->getDeclaringFunction()->getName(),
+                $parameter->getPosition() + 1,
+                $parameter->getName()
+            ));
+        }
+
+        return $parameter->getDefaultValue();
+    }
+
+    /**
      * Calls the enabled mock, or the built-in function otherwise.
      *
      * @param string $functionName The function name.
@@ -97,6 +183,7 @@ class MockFunctionGenerator
         $registry = MockRegistry::getInstance();
         $mock     = $registry->getMock($fqfn);
 
+        self::replaceSkippedArguments($functionName, $arguments);
         self::removeDefaultArguments($arguments);
 
         if (empty($mock)) {
