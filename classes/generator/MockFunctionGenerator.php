@@ -71,16 +71,22 @@ class MockFunctionGenerator
     }
 
     /**
-     * Removes optional arguments.
+     * Removes the optional arguments which the caller omitted.
+     *
+     * The generated function doesn't need this method. Integrations call it
+     * to remove the default arguments of their own function delegates.
      *
      * @param array $arguments The arguments.
      */
     public static function removeDefaultArguments(&$arguments)
     {
-        foreach ($arguments as $key => $argument) {
-            if ($argument === self::DEFAULT_ARGUMENT) {
-                unset($arguments[$key]);
+        // Only the last arguments can be omitted. Any other one was passed.
+        $keys = array_keys($arguments);
+        for ($index = count($keys) - 1; $index >= 0; $index--) {
+            if ($arguments[$keys[$index]] !== self::DEFAULT_ARGUMENT) {
+                return;
             }
+            unset($arguments[$keys[$index]]);
         }
     }
 

@@ -45,6 +45,11 @@ class MockFunctionGeneratorTest extends TestCase
             [[1], [1, MockFunctionGenerator::DEFAULT_ARGUMENT]],
             [[null], [null, MockFunctionGenerator::DEFAULT_ARGUMENT]],
             [[1], [1, MockFunctionGenerator::DEFAULT_ARGUMENT, MockFunctionGenerator::DEFAULT_ARGUMENT]],
+            [[MockFunctionGenerator::DEFAULT_ARGUMENT, 1], [MockFunctionGenerator::DEFAULT_ARGUMENT, 1]],
+            [
+                [1, MockFunctionGenerator::DEFAULT_ARGUMENT, 2],
+                [1, MockFunctionGenerator::DEFAULT_ARGUMENT, 2, MockFunctionGenerator::DEFAULT_ARGUMENT],
+            ],
         ];
     }
 }
